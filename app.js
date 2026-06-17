@@ -8,13 +8,10 @@ const especieSelect = document.getElementById("especie");
 const razaSelect = document.getElementById("raza");
 const tipoAtencionSelect = document.getElementById("tipo_atencion");
 const condicionMedicaSelect = document.getElementById("condicion_medica");
-const filtroEspecie = document.getElementById("filtro_especie");
-const listaMascotas = document.getElementById("listaMascotas");
-const seccionListado = document.getElementById("seccionListado");
 
 const regexSoloLetras = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+$/;
 const regexDni = /^\d{8}$/;
-const regexCelular = /^\d{9,}$/;
+const regexCelular = /^\d{9}$/;
 const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function mostrarMensaje(texto, tipo) {
@@ -113,80 +110,6 @@ async function registrarMascota(datos) {
   return error;
 }
 
-async function hayRegistros() {
-  const { count, error } = await supabaseClient
-    .from("mascotas")
-    .select("*", { count: "exact", head: true });
-
-  if (error) {
-    console.error("Error al contar mascotas:", error);
-    return false;
-  }
-
-  return (count || 0) > 0;
-}
-
-async function listarMascotas() {
-  const existen = await hayRegistros();
-
-  if (!existen) {
-    seccionListado.classList.add("oculto");
-    listaMascotas.innerHTML = "";
-    return;
-  }
-
-  seccionListado.classList.remove("oculto");
-
-  let query = supabaseClient
-    .from("mascotas")
-    .select(`
-      id,
-      nombre_mascota,
-      edad,
-      peso,
-      nombre_dueno,
-      apellido_dueno,
-      dni_dueno,
-      celular,
-      especies(nombre),
-      razas(nombre),
-      tipos_atencion(nombre),
-      condiciones_medicas(nombre)
-    `)
-    .order("id", { ascending: false });
-
-  if (filtroEspecie.value) {
-    query = query.eq("especie_id", filtroEspecie.value);
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    console.error("Error al listar mascotas:", error);
-    listaMascotas.innerHTML = "";
-    return;
-  }
-
-  listaMascotas.innerHTML = "";
-
-  data.forEach(mascota => {
-    listaMascotas.innerHTML += `
-      <div class="card-mascota">
-        <h3>${mascota.nombre_mascota || ""}</h3>
-        <p><span>Edad:</span> ${mascota.edad ?? ""}</p>
-        <p><span>Peso:</span> ${mascota.peso ?? ""} kg</p>
-        <p><span>Dueño:</span> ${mascota.nombre_dueno || ""} ${mascota.apellido_dueno || ""}</p>
-        <p><span>DNI:</span> ${mascota.dni_dueno || ""}</p>
-        <p><span>Celular:</span> ${mascota.celular || ""}</p>
-        <p><span>Especie:</span> ${mascota.especies?.nombre || ""}</p>
-        <p><span>Raza:</span> ${mascota.razas?.nombre || ""}</p>
-        <p><span>Atención:</span> ${mascota.tipos_atencion?.nombre || ""}</p>
-        <p><span>Condición:</span> ${mascota.condiciones_medicas?.nombre || ""}</p>
-      </div>
-    `;
-  });
-}
-
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -218,19 +141,14 @@ form.addEventListener("submit", async (e) => {
   } else {
     mostrarMensaje("Mascota registrada correctamente", "exito");
     form.reset();
-    await listarMascotas();
   }
 });
-
-filtroEspecie.addEventListener("change", listarMascotas);
 
 async function iniciarAplicacion() {
   await cargarCatalogo("especies", especieSelect, "Seleccione una especie");
   await cargarCatalogo("razas", razaSelect, "Seleccione una raza");
   await cargarCatalogo("tipos_atencion", tipoAtencionSelect, "Seleccione un tipo de atención");
   await cargarCatalogo("condiciones_medicas", condicionMedicaSelect, "Seleccione una condición médica");
-  await cargarCatalogo("especies", filtroEspecie, "Todas");
-  await listarMascotas();
 }
 
 iniciarAplicacion();
